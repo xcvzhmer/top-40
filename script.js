@@ -148,6 +148,12 @@ function changeWeek(amount) {
     chartTracks = loadWeekChart(selectedWeek);
     loadDraft();
     renderChart();
+
+    if (chartTracks.length > 0) {
+        showChartScreen();
+    } else {
+        showImportScreen();
+    }
 }
 
 
