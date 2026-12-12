@@ -748,4 +748,58 @@ function migrateWeeklyChartSongIds() {
     }
 }
 
+// === SONG HISTORY & STATISTICS ===
+
+// Получение всех появлений песни в недельных чартах
+function getSongHistory(songId) {
+    const charts = getAllWeeklyCharts();
+
+    return Object.entries(charts)
+        .flatMap(([week, tracks]) =>
+            tracks
+                .filter(track => track.songId === songId)
+                .map(track => ({
+                    week,
+                    position: track.position
+                }))
+        )
+        .sort((a, b) => a.week.localeCompare(b.week));
+}
+
+// Расчёт статистики песни на конкретную неделю
+function getSongStats(songId, currentWeek) {
+    const history = getSongHistory(songId)
+        .filter(entry => entry.week <= currentWeek);
+
+    const currentEntry = history.find(
+        entry => entry.week === currentWeek
+    );
+
+    if (!currentEntry) {
+        return null;
+    }
+
+    const previousCharts = Object.keys(getAllWeeklyCharts())
+        .filter(week => week < currentWeek)
+        .sort();
+
+    const previousWeek = previousCharts.at(-1);
+
+    const previousEntry = history.find(
+        entry => entry.week === previousWeek
+    );
+
+    let change = 'NEW';
+
+    if (previousEntry) {
+        change = previousEntry.position - currentEntry.position;
+    }
+
+    return {
+        peak: Math.min(...history.map(entry => entry.position)),
+        weeks: history.length,
+        change
+    };
+}
+
 initializeApp();
