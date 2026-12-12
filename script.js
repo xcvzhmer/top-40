@@ -4,6 +4,7 @@
 
 // Хранилище
 const WEEKLY_CHARTS_KEY = 'viral_top_40_weekly_charts_v1';
+const WEEKLY_DRAFTS_KEY = 'viral_top_40_weekly_drafts_v1';
 const SELECTED_WEEK_KEY = 'viral_top_40_selected_week_v1';
 const LEGACY_TRACKS_KEY = 'viral_top_40_tracks_v1';
 
@@ -145,7 +146,7 @@ function changeWeek(amount) {
     renderWeekNavigation();
 
     chartTracks = loadWeekChart(selectedWeek);
-
+    loadDraft();
     renderChart();
 }
 
@@ -238,21 +239,82 @@ function migrateLegacyChart() {
 
 
 // ================================
-// СОХРАНЕНИЕ И ЗАГРУЗКА ЧЕРНОВИКА
+// СОХРАНЕНИЕ И ЗАГРУЗКА ЧЕРНОВИКОВ
 // ================================
+
+function getAllWeeklyDrafts() {
+    try {
+        const saved = localStorage.getItem(WEEKLY_DRAFTS_KEY);
+
+        if (!saved) {
+            return {};
+        }
+
+        const parsed = JSON.parse(saved);
+
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            ? parsed
+            : {};
+
+    } catch (error) {
+        console.error('Weekly drafts loading error:', error);
+        return {};
+    }
+}
 
 function saveDraft() {
     try {
-        localStorage.setItem(DRAFT_TRACKS_KEY, tracksInput.value);
-        localStorage.setItem(DRAFT_URLS_KEY, urlsInput.value);
+        const drafts = getAllWeeklyDrafts();
+
+        drafts[getWeekKey(selectedWeek)] = {
+            tracks: tracksInput.value,
+            urls: urlsInput.value
+        };
+
+        localStorage.setItem(
+            WEEKLY_DRAFTS_KEY,
+            JSON.stringify(drafts)
+        );
+
     } catch (error) {
         console.error('Draft saving error:', error);
     }
 }
 
 function loadDraft() {
-    tracksInput.value = localStorage.getItem(DRAFT_TRACKS_KEY) || '';
-    urlsInput.value = localStorage.getItem(DRAFT_URLS_KEY) || '';
+    const drafts = getAllWeeklyDrafts();
+    const weekKey = getWeekKey(selectedWeek);
+    const savedDraft = drafts[weekKey];
+
+    if (savedDraft) {
+        tracksInput.value = savedDraft.tracks || '';
+        urlsInput.value = savedDraft.urls || '';
+
+    } else {
+        // Перенос старого общего черновика
+        const oldTracks = localStorage.getItem(DRAFT_TRACKS_KEY);
+        const oldUrls = localStorage.getItem(DRAFT_URLS_KEY);
+
+        if (oldTracks !== null || oldUrls !== null) {
+            tracksInput.value = oldTracks || '';
+            urlsInput.value = oldUrls || '';
+
+            saveDraft();
+
+            localStorage.removeItem(DRAFT_TRACKS_KEY);
+            localStorage.removeItem(DRAFT_URLS_KEY);
+
+        } else {
+            // Если черновика нет — заполняем редактор песнями чарта
+            tracksInput.value = chartTracks
+                .map(track => `${(track.artists || []).join(', ')} – ${track.title}`)
+                .join('\n');
+
+            urlsInput.value = chartTracks
+                .map(track => track.url || '')
+                .join('\n');
+        }
+    }
 
     updateTrackCounter();
 }
@@ -511,23 +573,38 @@ function editChart() {
 // ================================
 
 function resetChart() {
-    const confirmed = confirm(
-        'Удалить чарт только за выбранную неделю? Остальные недели останутся без изменений.'
-    );
+    const weekInfo = getISOWeekInfo(selectedWeek);
+
+const confirmed = confirm(
+    `Удалить чарт только за ${weekInfo.week} неделю?`
+);
 
     if (!confirmed) {
         return;
     }
 
-    const charts = getAllWeeklyCharts();
     const weekKey = getWeekKey(selectedWeek);
 
+    // Удаляем чарт выбранной недели
+    const charts = getAllWeeklyCharts();
     delete charts[weekKey];
-
     saveAllWeeklyCharts(charts);
 
-    chartTracks = [];
+    // Удаляем черновик выбранной недели
+    const drafts = getAllWeeklyDrafts();
+    delete drafts[weekKey];
 
+    localStorage.setItem(
+        WEEKLY_DRAFTS_KEY,
+        JSON.stringify(drafts)
+    );
+
+    // Очищаем текущие данные
+    chartTracks = [];
+    tracksInput.value = '';
+    urlsInput.value = '';
+
+    updateTrackCounter();
     renderChart();
 }
 
@@ -558,11 +635,11 @@ nextWeekBtn.addEventListener('click', () => changeWeek(1));
 function initializeApp() {
     migrateLegacyChart();
 
-    loadDraft();
-
     renderWeekNavigation();
 
     chartTracks = loadWeekChart(selectedWeek);
+
+    loadDraft();
 
     if (chartTracks.length > 0) {
         renderChart();
