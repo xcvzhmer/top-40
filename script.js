@@ -455,6 +455,59 @@ function prepareTracks() {
     });
 }
 
+// ================================
+// SPOTIFY / SOUNDCLOUD BUTTONS
+// ================================
+
+function getPlatformName(url) {
+    if (url.includes('soundcloud.com')) return 'SoundCloud';
+    if (url.includes('spotify.com')) return 'Spotify';
+    return 'Unknown';
+}
+
+function createSpotifyButton(url, trackName = '') {
+    const button = document.createElement('button');
+
+    button.type = 'button';
+    button.className = 'spotify-btn';
+    button.tabIndex = -1;
+    button.setAttribute('aria-disabled', 'true');
+
+    const urls = url
+        ? url.split(' / ').map(item => item.trim()).filter(Boolean)
+        : [];
+
+    // Нет ссылки
+    if (urls.length === 0) {
+        button.classList.add('disabled');
+        button.textContent = 'S';
+        button.title = 'Нет ссылки';
+        return button;
+    }
+
+    // Две ссылки — одна буква поверх двухцветного фона
+    if (urls.length > 1) {
+        button.classList.add('split');
+        button.textContent = 'S';
+        button.title = 'Две ссылки';
+        return button;
+    }
+
+    // Одна ссылка
+    const platform = getPlatformName(urls[0]);
+
+    if (platform === 'SoundCloud') {
+        button.classList.add('soundcloud');
+        button.textContent = 'SC';
+        button.title = `${trackName} — SoundCloud`;
+    } else {
+        button.classList.add('spotify');
+        button.textContent = 'S';
+        button.title = `${trackName} — Spotify`;
+    }
+
+    return button;
+}
 
 // ================================
 // СОЗДАНИЕ СТРОКИ ТАБЛИЦЫ
@@ -477,16 +530,16 @@ function createTrackRow(track) {
     position.textContent = String(track.position).padStart(2, '0');
 
     positionCell.appendChild(position);
-
     // 2. SPOTIFY
-    const spotifyCell = document.createElement('div');
-    spotifyCell.className = 'spotify-cell';
+const spotifyCell = document.createElement('div');
+spotifyCell.className = 'spotify-cell';
 
-    const spotifyPlaceholder = document.createElement('span');
-    spotifyPlaceholder.className = 'spotify-placeholder';
-    spotifyPlaceholder.textContent = '[S]';
+const spotifyButton = createSpotifyButton(
+    track.url,
+    track.title
+);
 
-    spotifyCell.appendChild(spotifyPlaceholder);
+spotifyCell.appendChild(spotifyButton);
 
     // 3. COVER
     const coverCell = document.createElement('div');
