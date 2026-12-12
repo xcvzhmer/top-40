@@ -1,0 +1,1 @@
+console.log("VIRAL TOP 40 initialized");
