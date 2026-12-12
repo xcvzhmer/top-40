@@ -41,9 +41,17 @@
                             aria-label="Previous week"
                         >←</button>
 
-                        <div id="currentWeekLabel" class="current-week-label">
-                            WEEK 50
-                        </div>
+                        <div class="current-week-label">
+    <span>WEEK</span>
+    <input
+        type="number"
+        id="currentWeekInput"
+        min="1"
+        max="53"
+        value="50"
+        aria-label="Week number"
+    >
+</div>
 
                         <button
                             id="nextWeekBtn"

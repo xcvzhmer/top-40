@@ -114,8 +114,8 @@ function renderWeekNavigation() {
 
     weekYear.textContent = info.year;
 
-    currentWeekLabel.textContent =
-        `WEEK ${String(info.week).padStart(2, '0')}`;
+    document.getElementById('currentWeekInput').value =
+    String(info.week).padStart(2, '0');
 }
 
 function loadSelectedWeek() {
@@ -156,6 +156,55 @@ function changeWeek(amount) {
     }
 }
 
+// ================================
+// ПЕРЕХОД К НЕДЕЛЕ ПО НОМЕРУ
+// ================================
+
+// ================================
+// ПЕРЕХОД К НЕДЕЛЕ ПО НОМЕРУ И ГОДУ
+// ================================
+
+function jumpToWeek(weekNumber, year) {
+    const januaryFourth = new Date(year, 0, 4);
+    const firstMonday = getISOWeekStart(januaryFourth);
+
+    const lastWeek = getISOWeekInfo(
+        new Date(year, 11, 28)
+    ).week;
+
+    if (
+        !Number.isInteger(weekNumber) ||
+        !Number.isInteger(year) ||
+        year < 1900 ||
+        year > 2100 ||
+        weekNumber < 1 ||
+        weekNumber > lastWeek
+    ) {
+        renderWeekNavigation();
+        return;
+    }
+
+    const targetWeek = new Date(firstMonday);
+
+    targetWeek.setDate(
+        firstMonday.getDate() + (weekNumber - 1) * 7
+    );
+
+    selectedWeek.setTime(targetWeek.getTime());
+
+    saveSelectedWeek();
+    renderWeekNavigation();
+
+    chartTracks = loadWeekChart(selectedWeek);
+    loadDraft();
+    renderChart();
+
+    if (chartTracks.length > 0) {
+        showChartScreen();
+    } else {
+        showImportScreen();
+    }
+}
 
 // ================================
 // ХРАНИЛИЩЕ НЕДЕЛЬНЫХ ЧАРТОВ
@@ -747,8 +796,40 @@ loadChartBtn.addEventListener('click', loadChart);
 editChartBtn.addEventListener('click', editChart);
 resetChartBtn.addEventListener('click', resetChart);
 
+// ВОССТАНАВЛИВАЕМ ПЕРЕКЛЮЧЕНИЕ НЕДЕЛЬ
 previousWeekBtn.addEventListener('click', () => changeWeek(-1));
 nextWeekBtn.addEventListener('click', () => changeWeek(1));
+
+const currentWeekInput = document.getElementById('currentWeekInput');
+weekYear.contentEditable = 'true';
+weekYear.setAttribute('role', 'textbox');
+weekYear.setAttribute('aria-label', 'Chart year');
+
+currentWeekInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+
+        jumpToWeek(
+            Number(currentWeekInput.value),
+            Number(weekYear.textContent.trim())
+        );
+
+        currentWeekInput.blur();
+    }
+});
+
+weekYear.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+
+        jumpToWeek(
+            Number(currentWeekInput.value),
+            Number(weekYear.textContent.trim())
+        );
+
+        weekYear.blur();
+    }
+});
 
 
 // ================================

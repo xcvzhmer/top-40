@@ -887,3 +887,39 @@ textarea::placeholder {
         font-size: 9px;
     }
 }
+
+/* WEEK NUMBER INPUT */
+
+.current-week-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#currentWeekInput {
+    width: 42px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+#currentWeekInput::-webkit-inner-spin-button,
+#currentWeekInput::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+#currentWeekInput:focus {
+    border-color: var(--accent);
+}
