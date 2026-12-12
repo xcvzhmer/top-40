@@ -455,6 +455,10 @@ function prepareTracks() {
 // ================================
 
 function createTrackRow(track) {
+        const stats = track.songId
+        ? getSongStats(track.songId, getWeekKey(selectedWeek))
+        : null;
+
     const row = document.createElement('div');
     row.className = 'track-row';
 
@@ -496,11 +500,24 @@ function createTrackRow(track) {
 
     const change = document.createElement('span');
     change.className = 'movement';
+    if (!stats) {
     change.textContent = '—';
+} else if (stats.change === 'NEW') {
+    change.textContent = 'NEW';
+    change.style.color = '#64b5f6';
+} else if (stats.change > 0) {
+    change.textContent = `▲ ${stats.change}`;
+    change.style.color = '#8bc34a';
+} else if (stats.change < 0) {
+    change.textContent = `▼ ${Math.abs(stats.change)}`;
+    change.style.color = '#e57373';
+} else {
+    change.textContent = '—';
+}
 
     const weeks = document.createElement('span');
     weeks.className = 'weeks';
-    weeks.textContent = '—';
+    weeks.textContent = stats ? stats.weeks : '—';
 
     row.append(position, info, change, weeks);
 
