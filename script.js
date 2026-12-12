@@ -550,6 +550,11 @@ spotifyCell.appendChild(spotifyButton);
     cover.textContent = String(track.position).padStart(2, '0');
 
     coverCell.appendChild(cover);
+    coverCell.style.cursor = 'pointer';
+
+coverCell.addEventListener('click', () => {
+    openTrackModal(track);
+});
 
     // 4. TRACK / ARTIST
     const trackCell = document.createElement('div');
@@ -559,26 +564,21 @@ spotifyCell.appendChild(spotifyButton);
     description.className = 'track-description';
 
     const title = document.createElement('div');
-    title.className = 'track-title';
+title.className = 'track-title';
+title.textContent = track.title;
 
-    if (track.url) {
-        const link = document.createElement('a');
-        link.href = track.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = track.title;
+const artist = document.createElement('div');
+artist.className = 'artist-name';
+artist.textContent = (track.artists || []).join(', ');
 
-        title.appendChild(link);
-    } else {
-        title.textContent = track.title;
-    }
+description.append(title, artist);
+trackCell.appendChild(description);
 
-    const artist = document.createElement('div');
-    artist.className = 'artist-name';
-    artist.textContent = (track.artists || []).join(', ');
+trackCell.style.cursor = 'pointer';
 
-    description.append(title, artist);
-    trackCell.appendChild(description);
+trackCell.addEventListener('click', () => {
+    openTrackModal(track);
+});
 
     // 5. CHANGE
     const changeCell = document.createElement('div');
@@ -927,5 +927,93 @@ function getSongStats(songId, currentWeek) {
         change
     };
 }
+
+// ==========================
+// TRACK MODAL
+// ==========================
+
+const trackModal = document.getElementById('trackModal');
+const closeTrackModal = document.getElementById('closeTrackModal');
+
+function openTrackModal(track) {
+    document.getElementById('modalTitle').textContent = track.title;
+    document.getElementById('modalArtist').textContent =
+        (track.artists || []).join(', ');
+
+    trackModal.hidden = false;
+}
+
+function hideTrackModal() {
+    trackModal.hidden = true;
+}
+
+closeTrackModal.addEventListener('click', hideTrackModal);
+
+// Закрытие по клику вне карточки
+document.addEventListener('pointerdown', event => {
+    if (
+        !trackModal.hidden &&
+        !trackModal.contains(event.target)
+    ) {
+        hideTrackModal();
+    }
+});
+
+// Закрытие по Escape
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !trackModal.hidden) {
+        hideTrackModal();
+    }
+});
+
+// Перетаскивание карточки
+let isDraggingModal = false;
+let dragOffsetX = 0;
+let dragOffsetY = 0;
+
+const modalContent = trackModal.querySelector('.track-modal-content');
+
+modalContent.addEventListener('pointerdown', event => {
+    if (event.target.closest('button, a')) return;
+
+    isDraggingModal = true;
+
+    const rect = trackModal.getBoundingClientRect();
+
+    dragOffsetX = event.clientX - rect.left;
+    dragOffsetY = event.clientY - rect.top;
+
+    modalContent.setPointerCapture(event.pointerId);
+
+    event.preventDefault();
+});
+
+modalContent.addEventListener('pointermove', event => {
+    if (!isDraggingModal) return;
+
+    const maxLeft = window.innerWidth - trackModal.offsetWidth;
+    const maxTop = window.innerHeight - trackModal.offsetHeight;
+
+    const left = Math.max(
+        0,
+        Math.min(event.clientX - dragOffsetX, maxLeft)
+    );
+
+    const top = Math.max(
+        0,
+        Math.min(event.clientY - dragOffsetY, maxTop)
+    );
+
+    trackModal.style.left = `${left}px`;
+    trackModal.style.top = `${top}px`;
+});
+
+modalContent.addEventListener('pointerup', () => {
+    isDraggingModal = false;
+});
+
+modalContent.addEventListener('pointercancel', () => {
+    isDraggingModal = false;
+});
 
 initializeApp();
