@@ -461,23 +461,46 @@ function prepareTracks() {
 // ================================
 
 function createTrackRow(track) {
-        const stats = track.songId
+    const stats = track.songId
         ? getSongStats(track.songId, getWeekKey(selectedWeek))
         : null;
 
     const row = document.createElement('div');
     row.className = 'track-row';
 
+    // 1. PLACE
+    const positionCell = document.createElement('div');
+    positionCell.className = 'position-cell';
+
     const position = document.createElement('span');
     position.className = 'position';
     position.textContent = String(track.position).padStart(2, '0');
 
-    const info = document.createElement('div');
-    info.className = 'track-info';
+    positionCell.appendChild(position);
+
+    // 2. SPOTIFY
+    const spotifyCell = document.createElement('div');
+    spotifyCell.className = 'spotify-cell';
+
+    const spotifyPlaceholder = document.createElement('span');
+    spotifyPlaceholder.className = 'spotify-placeholder';
+    spotifyPlaceholder.textContent = '[S]';
+
+    spotifyCell.appendChild(spotifyPlaceholder);
+
+    // 3. COVER
+    const coverCell = document.createElement('div');
+    coverCell.className = 'cover-cell';
 
     const cover = document.createElement('div');
     cover.className = 'cover-placeholder';
     cover.textContent = String(track.position).padStart(2, '0');
+
+    coverCell.appendChild(cover);
+
+    // 4. TRACK / ARTIST
+    const trackCell = document.createElement('div');
+    trackCell.className = 'track-cell';
 
     const description = document.createElement('div');
     description.className = 'track-description';
@@ -502,33 +525,54 @@ function createTrackRow(track) {
     artist.textContent = (track.artists || []).join(', ');
 
     description.append(title, artist);
-    info.append(cover, description);
+    trackCell.appendChild(description);
+
+    // 5. CHANGE
+    const changeCell = document.createElement('div');
+    changeCell.className = 'change-cell';
 
     const change = document.createElement('span');
     change.className = 'movement';
+
     if (!stats) {
-    change.textContent = '—';
-} else if (stats.change === 'NEW') {
-    change.textContent = 'NEW';
-    change.style.color = '#64b5f6';
+        change.textContent = '—';
+    } else if (stats.change === 'NEW') {
+        change.textContent = 'NEW';
+        change.style.color = '#64b5f6';
     } else if (stats.change === 'RE') {
-    change.textContent = 'RE';
-    change.style.color = '#ba68c8';
-} else if (stats.change > 0) {
-    change.textContent = `▲ ${stats.change}`;
-    change.style.color = '#8bc34a';
-} else if (stats.change < 0) {
-    change.textContent = `▼ ${Math.abs(stats.change)}`;
-    change.style.color = '#e57373';
-} else {
-    change.textContent = '—';
-}
+        change.textContent = 'RE';
+        change.style.color = '#ba68c8';
+    } else if (stats.change > 0) {
+        change.textContent = `▲ ${stats.change}`;
+        change.style.color = '#8bc34a';
+    } else if (stats.change < 0) {
+        change.textContent = `▼ ${Math.abs(stats.change)}`;
+        change.style.color = '#e57373';
+    } else {
+        change.textContent = '—';
+    }
+
+    changeCell.appendChild(change);
+
+    // 6. WEEKS
+    const weeksCell = document.createElement('div');
+    weeksCell.className = 'weeks-cell';
 
     const weeks = document.createElement('span');
     weeks.className = 'weeks';
     weeks.textContent = stats ? stats.weeks : '—';
 
-    row.append(position, info, change, weeks);
+    weeksCell.appendChild(weeks);
+
+    // Собираем строку
+    row.append(
+        positionCell,
+        spotifyCell,
+        coverCell,
+        trackCell,
+        changeCell,
+        weeksCell
+    );
 
     return row;
 }
@@ -544,8 +588,6 @@ function renderChart() {
     chartTracks.forEach(track => {
         trackList.appendChild(createTrackRow(track));
     });
-
-    chartCount.textContent = `${chartTracks.length} TRACKS`;
 }
 
 
