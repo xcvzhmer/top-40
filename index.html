@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,8 +9,113 @@
 </head>
 <body>
 
-    <h1>VIRAL TOP 40</h1>
-    <p>Weekly Music Chart</p>
+    <div class="container">
+
+        <header class="header">
+            <div class="logo">VIRAL <span>TOP 40</span></div>
+        </header>
+
+        <main>
+
+            <!-- SCREEN 1: CHART IMPORT -->
+            <section id="importScreen" class="screen">
+
+                <div class="page-heading">
+                    <div class="eyebrow">VIRAL TOP 40 / IMPORT</div>
+                    <h1>NEW CHART</h1>
+                    <p>Import your weekly selection of tracks.</p>
+                </div>
+
+                <div class="input-grid">
+
+                    <div class="input-group">
+                        <label for="tracksInput">TRACKS</label>
+                        <textarea
+                            id="tracksInput"
+                            placeholder="Artist – Track name&#10;Artist A, Artist B – Another track"
+                            spellcheck="false"
+                        ></textarea>
+                        <div class="field-description">
+                            One track per line. Format: Artist – Track
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="urlsInput">TRACK LINKS</label>
+                        <textarea
+                            id="urlsInput"
+                            placeholder="https://...&#10;https://...&#10;https://..."
+                            spellcheck="false"
+                        ></textarea>
+                        <div class="field-description">
+                            Optional. Links must follow the same order as tracks.
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="import-footer">
+                    <div id="trackCounter" class="track-counter">
+                        0 TRACKS
+                    </div>
+
+                    <button id="loadChartBtn" class="primary-button" type="button">
+                        LOAD CHART →
+                    </button>
+                </div>
+
+                <div id="message" class="message" aria-live="polite"></div>
+
+            </section>
+
+
+            <!-- SCREEN 2: CHART -->
+            <section id="chartScreen" class="screen" hidden>
+
+                <div class="chart-heading">
+                    <div>
+                        <div class="eyebrow">WEEKLY MUSIC CHART</div>
+                        <h1>YOUR CHART</h1>
+                    </div>
+
+                    <div class="chart-count" id="chartCount">
+                        0 TRACKS
+                    </div>
+                </div>
+
+                <div class="chart-table">
+
+                    <div class="table-header">
+                        <span class="column-position">PLACE</span>
+                        <span class="column-track">TRACK / ARTIST</span>
+                        <span class="column-change">CHANGE</span>
+                        <span class="column-weeks">WEEKS</span>
+                    </div>
+
+                    <div id="trackList"></div>
+
+                </div>
+
+                <div class="chart-actions">
+                    <button id="editChartBtn" class="secondary-button" type="button">
+                        ← EDIT TRACK LIST
+                    </button>
+
+                    <button id="resetChartBtn" class="reset-button" type="button">
+                        RESET DATA
+                    </button>
+                </div>
+
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <span>VIRAL TOP 40</span>
+            <span>INDEPENDENT WEEKLY MUSIC CHART</span>
+        </footer>
+
+    </div>
 
     <script src="script.js"></script>
 </body>
