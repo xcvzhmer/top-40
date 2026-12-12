@@ -1,10 +1,12 @@
-
 /* =================================
    VIRAL TOP 40 — MAIN SCRIPT
 ================================= */
 
 // Хранилище
-const TRACKS_STORAGE_KEY = 'viral_top_40_tracks_v1';
+const WEEKLY_CHARTS_KEY = 'viral_top_40_weekly_charts_v1';
+const SELECTED_WEEK_KEY = 'viral_top_40_selected_week_v1';
+const LEGACY_TRACKS_KEY = 'viral_top_40_tracks_v1';
+
 const DRAFT_TRACKS_KEY = 'viral_top_40_draft_tracks_v1';
 const DRAFT_URLS_KEY = 'viral_top_40_draft_urls_v1';
 
@@ -24,8 +26,215 @@ const trackList = document.getElementById('trackList');
 const chartCount = document.getElementById('chartCount');
 const message = document.getElementById('message');
 
-// Текущий загруженный чарт
+// Элементы календаря
+const weekDate = document.getElementById('weekDate');
+const weekYear = document.getElementById('weekYear');
+const currentWeekLabel = document.getElementById('currentWeekLabel');
+const previousWeekBtn = document.getElementById('previousWeekBtn');
+const nextWeekBtn = document.getElementById('nextWeekBtn');
+
+// Текущий чарт
 let chartTracks = [];
+
+// Выбранная неделя
+let selectedWeek = loadSelectedWeek();
+
+
+// ================================
+// КАЛЕНДАРЬ ISO
+// ================================
+
+function getISOWeekStart(date) {
+    const result = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate()
+    );
+
+    const day = result.getDay();
+    const difference = day === 0 ? -6 : 1 - day;
+
+    result.setDate(result.getDate() + difference);
+    result.setHours(12, 0, 0, 0);
+
+    return result;
+}
+
+function getISOWeekInfo(date) {
+    const monday = getISOWeekStart(date);
+    const thursday = new Date(monday);
+
+    thursday.setDate(monday.getDate() + 3);
+
+    const year = thursday.getFullYear();
+
+    const januaryFourth = new Date(year, 0, 4);
+    const firstMonday = getISOWeekStart(januaryFourth);
+
+    const week = Math.round(
+        (monday - firstMonday) / (7 * 24 * 60 * 60 * 1000)
+    ) + 1;
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+
+    return {
+        monday,
+        sunday,
+        year,
+        week
+    };
+}
+
+function getWeekKey(date) {
+    const monday = getISOWeekStart(date);
+
+    const year = monday.getFullYear();
+    const month = String(monday.getMonth() + 1).padStart(2, '0');
+    const day = String(monday.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+}
+
+function formatWeekDate(date) {
+    const months = [
+        'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+        'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+    ];
+
+    return `${date.getDate()} ${months[date.getMonth()]}`;
+}
+
+function renderWeekNavigation() {
+    const info = getISOWeekInfo(selectedWeek);
+
+    weekDate.textContent =
+        `${formatWeekDate(info.monday)} — ${formatWeekDate(info.sunday)}`;
+
+    weekYear.textContent = info.year;
+
+    currentWeekLabel.textContent =
+        `WEEK ${String(info.week).padStart(2, '0')}`;
+}
+
+function loadSelectedWeek() {
+    try {
+        const saved = localStorage.getItem(SELECTED_WEEK_KEY);
+
+        if (saved) {
+            return getISOWeekStart(new Date(`${saved}T12:00:00`));
+        }
+    } catch (error) {
+        console.error('Selected week loading error:', error);
+    }
+
+    return getISOWeekStart(new Date(2026, 11, 7));
+}
+
+function saveSelectedWeek() {
+    localStorage.setItem(
+        SELECTED_WEEK_KEY,
+        getWeekKey(selectedWeek)
+    );
+}
+
+function changeWeek(amount) {
+    selectedWeek.setDate(selectedWeek.getDate() + amount * 7);
+
+    saveSelectedWeek();
+    renderWeekNavigation();
+
+    chartTracks = loadWeekChart(selectedWeek);
+
+    renderChart();
+}
+
+
+// ================================
+// ХРАНИЛИЩЕ НЕДЕЛЬНЫХ ЧАРТОВ
+// ================================
+
+function getAllWeeklyCharts() {
+    try {
+        const saved = localStorage.getItem(WEEKLY_CHARTS_KEY);
+
+        if (!saved) {
+            return {};
+        }
+
+        const parsed = JSON.parse(saved);
+
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            ? parsed
+            : {};
+
+    } catch (error) {
+        console.error('Weekly charts loading error:', error);
+        return {};
+    }
+}
+
+function saveAllWeeklyCharts(charts) {
+    localStorage.setItem(
+        WEEKLY_CHARTS_KEY,
+        JSON.stringify(charts)
+    );
+}
+
+function saveWeekChart(date, tracks) {
+    const charts = getAllWeeklyCharts();
+    const weekKey = getWeekKey(date);
+
+    charts[weekKey] = tracks;
+
+    saveAllWeeklyCharts(charts);
+}
+
+function loadWeekChart(date) {
+    const charts = getAllWeeklyCharts();
+    const weekKey = getWeekKey(date);
+
+    return Array.isArray(charts[weekKey])
+        ? charts[weekKey]
+        : [];
+}
+
+
+// ================================
+// ПЕРЕНОС СТАРОГО ЧАРТА
+// ================================
+
+function migrateLegacyChart() {
+    const charts = getAllWeeklyCharts();
+
+    // Если новое хранилище уже существует, ничего не переносим
+    if (Object.keys(charts).length > 0) {
+        return;
+    }
+
+    try {
+        const legacyData = localStorage.getItem(LEGACY_TRACKS_KEY);
+
+        if (!legacyData) {
+            return;
+        }
+
+        const tracks = JSON.parse(legacyData);
+
+        if (!Array.isArray(tracks) || tracks.length === 0) {
+            return;
+        }
+
+        // Старый чарт относится к неделе 50 — 7–13 декабря 2026
+        charts['2026-12-07'] = tracks;
+
+        saveAllWeeklyCharts(charts);
+
+        console.log('Legacy chart migrated to week 50.');
+    } catch (error) {
+        console.error('Legacy chart migration error:', error);
+    }
+}
 
 
 // ================================
@@ -96,7 +305,6 @@ function isValidUrl(value) {
 // ================================
 
 function parseTrackLine(line, lineNumber) {
-    // Ищем последнее тире
     const separatorIndex = line.lastIndexOf('–');
 
     if (separatorIndex === -1) {
@@ -105,10 +313,7 @@ function parseTrackLine(line, lineNumber) {
         );
     }
 
-    // Всё до тире — артисты
     const artistsText = line.slice(0, separatorIndex).trim();
-
-    // Всё после тире — название песни
     const title = line.slice(separatorIndex + 1).trim();
 
     if (!artistsText || !title) {
@@ -117,7 +322,6 @@ function parseTrackLine(line, lineNumber) {
         );
     }
 
-    // Разделяем нескольких артистов по запятой
     const artists = artistsText
         .split(',')
         .map(artist => artist.trim())
@@ -130,8 +334,8 @@ function parseTrackLine(line, lineNumber) {
     }
 
     return {
-        artists: artists,
-        title: title
+        artists,
+        title
     };
 }
 
@@ -152,7 +356,6 @@ function prepareTracks() {
         throw new Error('Вставь хотя бы одну песню.');
     }
 
-    // Проверяем, нет ли лишних ссылок
     const extraUrls = rawUrls
         .slice(rawTracks.length)
         .filter(url => url.trim().length > 0);
@@ -161,9 +364,8 @@ function prepareTracks() {
         throw new Error('Ссылок больше, чем песен. Проверь списки.');
     }
 
-    const tracks = rawTracks.map((line, index) => {
+    return rawTracks.map((line, index) => {
         const parsed = parseTrackLine(line, index + 1);
-
         const url = (rawUrls[index] || '').trim();
 
         if (url && !isValidUrl(url)) {
@@ -176,44 +378,12 @@ function prepareTracks() {
             id: index + 1,
             artists: parsed.artists,
             title: parsed.title,
-            url: url,
+            url,
             position: index + 1,
             change: null,
             weeks: null
         };
     });
-
-    return tracks;
-}
-
-
-// ================================
-// СОХРАНЕНИЕ ЧАРТА
-// ================================
-
-function saveChart(tracks) {
-    localStorage.setItem(
-        TRACKS_STORAGE_KEY,
-        JSON.stringify(tracks)
-    );
-}
-
-function loadSavedChart() {
-    try {
-        const saved = localStorage.getItem(TRACKS_STORAGE_KEY);
-
-        if (!saved) {
-            return [];
-        }
-
-        const parsed = JSON.parse(saved);
-
-        return Array.isArray(parsed) ? parsed : [];
-
-    } catch (error) {
-        console.error('Chart loading error:', error);
-        return [];
-    }
 }
 
 
@@ -225,16 +395,13 @@ function createTrackRow(track) {
     const row = document.createElement('div');
     row.className = 'track-row';
 
-    // Позиция
     const position = document.createElement('span');
     position.className = 'position';
     position.textContent = String(track.position).padStart(2, '0');
 
-    // Информация о песне
     const info = document.createElement('div');
     info.className = 'track-info';
 
-    // Заглушка обложки
     const cover = document.createElement('div');
     cover.className = 'cover-placeholder';
     cover.textContent = String(track.position).padStart(2, '0');
@@ -242,7 +409,6 @@ function createTrackRow(track) {
     const description = document.createElement('div');
     description.className = 'track-description';
 
-    // Название песни
     const title = document.createElement('div');
     title.className = 'track-title';
 
@@ -258,7 +424,6 @@ function createTrackRow(track) {
         title.textContent = track.title;
     }
 
-    // Артисты
     const artist = document.createElement('div');
     artist.className = 'artist-name';
     artist.textContent = (track.artists || []).join(', ');
@@ -266,12 +431,10 @@ function createTrackRow(track) {
     description.append(title, artist);
     info.append(cover, description);
 
-    // Изменение позиции
     const change = document.createElement('span');
     change.className = 'movement';
     change.textContent = '—';
 
-    // Количество недель
     const weeks = document.createElement('span');
     weeks.className = 'weeks';
     weeks.textContent = '—';
@@ -313,14 +476,15 @@ function showImportScreen() {
 
 
 // ================================
-// ЗАГРУЗКА ЧАРТА
+// ЗАГРУЗКА ЧАРТА В ВЫБРАННУЮ НЕДЕЛЮ
 // ================================
 
 function loadChart() {
     try {
         const tracks = prepareTracks();
 
-        saveChart(tracks);
+        saveWeekChart(selectedWeek, tracks);
+
         chartTracks = tracks;
 
         showMessage('');
@@ -343,31 +507,28 @@ function editChart() {
 
 
 // ================================
-// ПОЛНЫЙ СБРОС
+// СБРОС ЧАРТА ТЕКУЩЕЙ НЕДЕЛИ
 // ================================
 
 function resetChart() {
     const confirmed = confirm(
-        'Удалить загруженный чарт и очищенные поля ввода?'
+        'Удалить чарт только за выбранную неделю? Остальные недели останутся без изменений.'
     );
 
     if (!confirmed) {
         return;
     }
 
-    localStorage.removeItem(TRACKS_STORAGE_KEY);
-    localStorage.removeItem(DRAFT_TRACKS_KEY);
-    localStorage.removeItem(DRAFT_URLS_KEY);
+    const charts = getAllWeeklyCharts();
+    const weekKey = getWeekKey(selectedWeek);
+
+    delete charts[weekKey];
+
+    saveAllWeeklyCharts(charts);
 
     chartTracks = [];
 
-    tracksInput.value = '';
-    urlsInput.value = '';
-
-    updateTrackCounter();
-    showMessage('');
-
-    showImportScreen();
+    renderChart();
 }
 
 
@@ -386,20 +547,28 @@ loadChartBtn.addEventListener('click', loadChart);
 editChartBtn.addEventListener('click', editChart);
 resetChartBtn.addEventListener('click', resetChart);
 
+previousWeekBtn.addEventListener('click', () => changeWeek(-1));
+nextWeekBtn.addEventListener('click', () => changeWeek(1));
+
 
 // ================================
 // ЗАПУСК ПРИЛОЖЕНИЯ
 // ================================
 
 function initializeApp() {
+    migrateLegacyChart();
+
     loadDraft();
 
-    chartTracks = loadSavedChart();
+    renderWeekNavigation();
+
+    chartTracks = loadWeekChart(selectedWeek);
 
     if (chartTracks.length > 0) {
         renderChart();
         showChartScreen();
     } else {
+        renderChart();
         showImportScreen();
     }
 }

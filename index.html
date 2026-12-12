@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,7 +16,6 @@
 
         <main>
 
-            <!-- SCREEN 1: CHART IMPORT -->
             <section id="importScreen" class="screen">
 
                 <div class="page-heading">
@@ -55,9 +53,7 @@
                 </div>
 
                 <div class="import-footer">
-                    <div id="trackCounter" class="track-counter">
-                        0 TRACKS
-                    </div>
+                    <div id="trackCounter" class="track-counter">0 TRACKS</div>
 
                     <button id="loadChartBtn" class="primary-button" type="button">
                         LOAD CHART →
@@ -69,19 +65,48 @@
             </section>
 
 
-            <!-- SCREEN 2: CHART -->
             <section id="chartScreen" class="screen" hidden>
 
-                <div class="chart-heading">
-                    <div>
-                        <div class="eyebrow">WEEKLY MUSIC CHART</div>
-                        <h1>YOUR CHART</h1>
+                <div class="week-navigation">
+
+                    <div class="week-information">
+                        <div class="eyebrow">WEEKLY CHART</div>
                     </div>
 
-                    <div class="chart-count" id="chartCount">
-                        0 TRACKS
+                    <div class="week-right">
+
+                        <div class="week-date-information">
+                            <div class="week-date" id="weekDate">7 DEC — 13 DEC</div>
+                            <div class="week-year" id="weekYear">2026</div>
+                        </div>
+
+                        <div class="week-controls">
+
+                            <button
+                                id="previousWeekBtn"
+                                class="week-arrow"
+                                type="button"
+                                aria-label="Previous week"
+                            >←</button>
+
+                            <div id="currentWeekLabel" class="current-week-label">
+                                WEEK 50
+                            </div>
+
+                            <button
+                                id="nextWeekBtn"
+                                class="week-arrow"
+                                type="button"
+                                aria-label="Next week"
+                            >→</button>
+
+                        </div>
+
                     </div>
+
                 </div>
+
+                <div class="chart-count" id="chartCount">0 TRACKS</div>
 
                 <div class="chart-table">
 
