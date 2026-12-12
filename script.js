@@ -505,6 +505,9 @@ function createTrackRow(track) {
 } else if (stats.change === 'NEW') {
     change.textContent = 'NEW';
     change.style.color = '#64b5f6';
+    } else if (stats.change === 'RE') {
+    change.textContent = 'RE';
+    change.style.color = '#ba68c8';
 } else if (stats.change > 0) {
     change.textContent = `▲ ${stats.change}`;
     change.style.color = '#8bc34a';
@@ -806,10 +809,14 @@ function getSongStats(songId, currentWeek) {
         entry => entry.week === previousWeek
     );
 
-    let change = 'NEW';
+    let change;
 
     if (previousEntry) {
         change = previousEntry.position - currentEntry.position;
+    } else if (history.length > 1) {
+        change = 'RE';
+    } else {
+        change = 'NEW';
     }
 
     return {
