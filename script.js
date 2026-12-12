@@ -888,6 +888,102 @@ function getSongHistory(songId) {
         .sort((a, b) => a.week.localeCompare(b.week));
 }
 
+
+// ================================
+// ALL-TIME PEAK — DIAGNOSTICS
+// ================================
+
+function debugTrackPeak(songId) {
+    console.log(`\n===== TRACK PEAK ANALYSIS =====`);
+    console.log(`Song ID: ${songId}`);
+
+    if (!songId) {
+        console.error('❌ Не передан songId');
+        return;
+    }
+
+    const history = getSongHistory(songId);
+
+    if (history.length === 0) {
+        console.warn('❌ История песни не найдена');
+        console.log('===============================\n');
+        return;
+    }
+
+    console.log(`Найдено появлений: ${history.length}`);
+    console.table(history);
+
+    let bestPosition = Infinity;
+    let bestWeek = null;
+
+    history.forEach((entry, index) => {
+        const position = Number(entry.position);
+
+        if (!Number.isFinite(position) || position <= 0) {
+            console.warn(
+                `${entry.week}: некорректная позиция`,
+                entry.position
+            );
+            return;
+        }
+
+        console.log(
+            `${index + 1}. ${entry.week}: #${position}`
+        );
+
+        if (position < bestPosition) {
+            bestPosition = position;
+            bestWeek = entry.week;
+        }
+    });
+
+    if (bestWeek === null) {
+        console.warn('❌ Не удалось определить пик');
+    } else {
+        console.log('\n===== RESULT =====');
+        console.log(`ALL-TIME PEAK: #${bestPosition}`);
+        console.log(`Неделя достижения: ${bestWeek}`);
+        console.log(`Всего появлений: ${history.length}`);
+    }
+
+    console.log('===============================\n');
+}
+
+// ================================
+// ALL-TIME PEAK — MAIN FUNCTION
+// ================================
+
+function getTrackPeak(songId) {
+    if (!songId) return null;
+
+    const history = getSongHistory(songId);
+
+    if (history.length === 0) return null;
+
+    let bestPosition = Infinity;
+    let bestWeek = null;
+
+    history.forEach(entry => {
+        const position = Number(entry.position);
+
+        if (!Number.isFinite(position) || position <= 0) {
+            return;
+        }
+
+        if (position <= bestPosition) {
+            bestPosition = position;
+            bestWeek = entry.week;
+        }
+    });
+
+    if (bestWeek === null) return null;
+
+    return {
+        position: bestPosition,
+        week: bestWeek
+    };
+}
+
 // Расчёт статистики песни на конкретную неделю
 function getSongStats(songId, currentWeek) {
     const history = getSongHistory(songId)
@@ -939,6 +1035,29 @@ function openTrackModal(track) {
     document.getElementById('modalTitle').textContent = track.title;
     document.getElementById('modalArtist').textContent =
         (track.artists || []).join(', ');
+
+    const peak = getTrackPeak(track.songId);
+
+    const modalPeak = document.getElementById('modalPeak');
+    const modalPeakWeek = document.getElementById('modalPeakWeek');
+
+    if (peak) {
+        const weekInfo = getISOWeekInfo(
+            new Date(`${peak.week}T12:00:00`)
+        );
+
+        modalPeak.textContent = `#${peak.position}`;
+
+        modalPeakWeek.textContent =
+            `WEEK ${String(weekInfo.week).padStart(2, '0')}`;
+
+        modalPeakWeek.title =
+            `${formatWeekDate(weekInfo.monday)} — ${formatWeekDate(weekInfo.sunday)}`;
+    } else {
+        modalPeak.textContent = '—';
+        modalPeakWeek.textContent = '—';
+        modalPeakWeek.title = '';
+    }
 
     trackModal.hidden = false;
 }
