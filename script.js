@@ -437,14 +437,15 @@ function prepareTracks() {
         }
 
         return {
-            id: index + 1,
-            artists: parsed.artists,
-            title: parsed.title,
-            url,
-            position: index + 1,
-            change: null,
-            weeks: null
-        };
+    id: index + 1,
+    songId: getOrCreateSong(parsed.artists, parsed.title).id,
+    artists: parsed.artists,
+    title: parsed.title,
+    url,
+    position: index + 1,
+    change: null,
+    weeks: null
+};
     });
 }
 
@@ -647,6 +648,103 @@ function initializeApp() {
     } else {
         renderChart();
         showImportScreen();
+    }
+}
+
+// === SONG LIBRARY ===
+
+const SONGS_KEY = 'viral_top_40_songs_v1';
+
+// Генерация постоянного UUID для песни
+function generateUUID() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8);
+
+        return v.toString(16);
+    });
+}
+
+// Приведение текста к единому виду для сравнения
+function normalizeSongText(text) {
+    return text
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+}
+
+// Получение всего каталога песен
+function getAllSongs() {
+    return JSON.parse(localStorage.getItem(SONGS_KEY) || '[]');
+}
+
+// Сохранение каталога песен
+function saveAllSongs(songs) {
+    localStorage.setItem(SONGS_KEY, JSON.stringify(songs));
+}
+
+// Поиск песни по названию и полному списку артистов
+function findSong(artists, title) {
+    const normalizedTitle = normalizeSongText(title);
+
+    const normalizedArtists = artists.map(normalizeSongText);
+
+    return getAllSongs().find(song => {
+        const sameTitle =
+            normalizeSongText(song.title) === normalizedTitle;
+
+        const sameArtists =
+            song.artists.length === normalizedArtists.length &&
+            song.artists.every((artist, index) =>
+                normalizeSongText(artist) === normalizedArtists[index]
+            );
+
+        return sameTitle && sameArtists;
+    });
+}
+
+// Получение существующей песни или создание новой
+function getOrCreateSong(artists, title) {
+    const existingSong = findSong(artists, title);
+
+    if (existingSong) {
+        return existingSong;
+    }
+
+    const newSong = {
+        id: generateUUID(),
+        artists: [...artists],
+        title: title
+    };
+
+    const songs = getAllSongs();
+
+    songs.push(newSong);
+    saveAllSongs(songs);
+
+    return newSong;
+}
+
+// Добавление постоянных ID старым записям недельных чартов
+function migrateWeeklyChartSongIds() {
+    const charts = getAllWeeklyCharts();
+    let hasChanges = false;
+
+    Object.values(charts).forEach(weekTracks => {
+        weekTracks.forEach(track => {
+            if (track.songId) {
+                return;
+            }
+
+            const song = getOrCreateSong(track.artists, track.title);
+
+            track.songId = song.id;
+            hasChanges = true;
+        });
+    });
+
+    if (hasChanges) {
+        saveAllWeeklyCharts(charts);
     }
 }
 
