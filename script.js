@@ -633,6 +633,7 @@ const confirmed = confirm(
 
     updateTrackCounter();
     renderChart();
+    showImportScreen();
 }
 
 
