@@ -1117,6 +1117,11 @@ function openTrackModal(track) {
     document.getElementById('modalArtist').textContent =
         (track.artists || []).join(', ');
 
+        const history = getSongHistory(track.songId);
+
+    document.getElementById('modalWeeks').textContent =
+        history.length;
+        
     const peak = getTrackPeak(track.songId);
 
     const modalPeak = document.getElementById('modalPeak');
