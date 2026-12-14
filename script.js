@@ -1227,10 +1227,6 @@ modalContent.addEventListener('pointercancel', () => {
 // WEEKLY HISTORY GRAPH
 // ================================
 
-// ================================
-// WEEKLY HISTORY GRAPH
-// ================================
-
 function renderTrackHistory(history) {
     const container = document.getElementById('modalHistory');
 
@@ -1380,7 +1376,7 @@ function renderTrackHistory(history) {
         segments.push(currentSegment);
     }
 
-    const lines = segments.map(segment => {
+        const lines = segments.map(segment => {
         const path = segment.map((point, index) =>
             `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
         ).join(' ');
@@ -1396,6 +1392,54 @@ function renderTrackHistory(history) {
             />
         `;
     }).join('');
+
+    // Невидимые зоны наведения для короткой истории
+    const hoverAreas = chartWeeks.length < 15
+        ? segments.map(segment =>
+            segment.slice(0, -1).map((point, index) => {
+                const next = segment[index + 1];
+
+                const middleX = (point.x + next.x) / 2;
+                const middleY = (point.y + next.y) / 2;
+
+                return `
+                    <path
+                        d="M ${point.x} ${point.y} L ${middleX} ${middleY}"
+                        fill="none"
+                        stroke="transparent"
+                        stroke-width="14"
+                        stroke-linecap="round"
+                        pointer-events="stroke"
+                    >
+                        <title>${point.tooltip}</title>
+                    </path>
+                    <path
+                        d="M ${middleX} ${middleY} L ${next.x} ${next.y}"
+                        fill="none"
+                        stroke="transparent"
+                        stroke-width="14"
+                        stroke-linecap="round"
+                        pointer-events="stroke"
+                    >
+                        <title>${next.tooltip}</title>
+                    </path>
+                `;
+            }).join('')
+        ).join('') +
+        points
+            .filter(point => point.y !== null)
+            .map(point => `
+                <circle
+                    cx="${point.x}"
+                    cy="${point.y}"
+                    r="10"
+                    fill="transparent"
+                    pointer-events="all"
+                >
+                    <title>${point.tooltip}</title>
+                </circle>
+            `).join('')
+        : '';
 
     // Зелёные реальные появления
     const activeDots = points
@@ -1438,6 +1482,7 @@ function renderTrackHistory(history) {
         >
             ${grid}
             ${lines}
+            ${hoverAreas}
             ${activeDots}
             ${missingDots}
         </svg>
