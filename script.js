@@ -1105,6 +1105,96 @@ function getSongStats(songId, currentWeek) {
     };
 }
 
+// Формирование полной истории трека для WEEKLY LIST
+function renderTrackHistoryList(songId, history) {
+    const container = document.getElementById('modalHistoryList');
+
+    if (!history || history.length === 0) {
+        container.innerHTML =
+            '<span class="track-history-empty">История появится здесь</span>';
+        return;
+    }
+
+    const allWeeks = Object.keys(getAllWeeklyCharts()).sort();
+
+    const firstWeek = history[0].week;
+    const lastWeek = history[history.length - 1].week;
+
+    const chartWeeks = allWeeks
+        .filter(week => week >= firstWeek && week <= lastWeek)
+        .reverse();
+
+    const months = [
+        'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+        'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'
+    ];
+
+    function formatListDate(date) {
+        return `${date.getDate()} ${months[date.getMonth()]}`;
+    }
+
+    container.innerHTML = chartWeeks.map(week => {
+        const entry = history.find(item => item.week === week);
+
+        const date = new Date(`${week}T12:00:00`);
+        const weekInfo = getISOWeekInfo(date);
+
+        const weekLabel =
+            `WEEK ${String(weekInfo.week).padStart(2, '0')}`;
+
+        const dateLabel =
+            `${formatListDate(weekInfo.monday)} – ${formatListDate(weekInfo.sunday)}`;
+
+        let positionLabel = 'XX';
+
+        if (entry) {
+            const stats = getSongStats(songId, week);
+
+            if (stats.change === 'NEW') {
+                positionLabel = 'NEW';
+            } else if (stats.change === 'RE') {
+                positionLabel = `RE #${entry.position}`;
+            } else {
+                positionLabel = `#${entry.position}`;
+            }
+        }
+
+        return `
+            <div class="track-history-item">
+                ${weekLabel} · ${dateLabel} · ${positionLabel}
+            </div>
+        `;
+    }).join('');
+}
+
+// Переключение GRAPH / WEEKLY LIST
+function setTrackHistoryView(view) {
+    const graphButton = document.getElementById('showHistoryGraph');
+    const listButton = document.getElementById('showHistoryList');
+
+    const graph = document.getElementById('modalHistory');
+    const list = document.getElementById('modalHistoryList');
+
+    graph.hidden = view !== 'graph';
+    list.hidden = view !== 'list';
+
+    graphButton.classList.toggle('active', view === 'graph');
+    listButton.classList.toggle('active', view === 'list');
+
+    graphButton.setAttribute('aria-pressed', view === 'graph');
+    listButton.setAttribute('aria-pressed', view === 'list');
+}
+
+document.getElementById('showHistoryGraph').addEventListener(
+    'click',
+    () => setTrackHistoryView('graph')
+);
+
+document.getElementById('showHistoryList').addEventListener(
+    'click',
+    () => setTrackHistoryView('list')
+);
+
 // ==========================
 // TRACK MODAL
 // ==========================
@@ -1114,17 +1204,22 @@ const closeTrackModal = document.getElementById('closeTrackModal');
 
 function openTrackModal(track) {
     document.getElementById('modalTitle').textContent = track.title;
+
     document.getElementById('modalArtist').textContent =
         (track.artists || []).join(', ');
 
-        const history = getSongHistory(track.songId);
+    const history = getSongHistory(track.songId);
 
-document.getElementById('modalWeeks').textContent =
-    history.length;
+    document.getElementById('modalWeeks').textContent =
+        history.length;
 
-renderTrackHistory(history);
+    renderTrackHistory(history);
+    renderTrackHistoryList(track.songId, history);
 
-const peak = getTrackPeak(track.songId);
+    // При открытии новой карточки всегда показываем график
+    setTrackHistoryView('graph');
+
+    const peak = getTrackPeak(track.songId);
 
     const modalPeak = document.getElementById('modalPeak');
     const modalPeakWeek = document.getElementById('modalPeakWeek');
@@ -1237,18 +1332,23 @@ function renderTrackHistory(history) {
     }
 
     // Все реально опубликованные недели
-    const allWeeks = Object.keys(getAllWeeklyCharts()).sort();
+const allWeeks = Object.keys(getAllWeeklyCharts()).sort();
 
-    const firstWeek = history[0].week;
-    const lastWeek = history[history.length - 1].week;
+const firstWeek = history[0].week;
+const lastWeek = history[history.length - 1].week;
 
-    const chartWeeks = allWeeks.filter(week =>
-        week >= firstWeek && week <= lastWeek
-    );
+let chartWeeks = allWeeks.filter(week =>
+    week >= firstWeek && week <= lastWeek
+);
 
-    const historyMap = new Map(
-        history.map(item => [item.week, item])
-    );
+// Ограничиваем длинную историю последними 15 неделями
+if (chartWeeks.length > 15) {
+    chartWeeks = chartWeeks.slice(-15);
+}
+
+const historyMap = new Map(
+    history.map(item => [item.week, item])
+);
 
     const width = 320;
     const height = 125;
@@ -1488,5 +1588,7 @@ function renderTrackHistory(history) {
         </svg>
     `;
 }
+
+
 
 initializeApp();

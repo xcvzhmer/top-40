@@ -812,13 +812,63 @@ textarea::placeholder {
     letter-spacing: 0.7px;
 }
 
+/* GRAPH / WEEKLY LIST TABS */
+.track-history-tabs {
+    display: flex;
+    gap: 12px;
+}
+
+.track-history-tab {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 700;
+    letter-spacing: inherit;
+    cursor: pointer;
+}
+
+.track-history-tab:hover {
+    color: var(--text);
+}
+
+.track-history-tab.active {
+    color: var(--accent);
+}
+
+/* WEEKLY LIST */
+.track-history-list {
+    max-height: 190px;
+    margin-top: 10px;
+    overflow-y: auto;
+    border-bottom: 1px solid var(--border);
+}
+
+.track-history-list[hidden] {
+    display: none;
+}
+
+.track-history-item {
+    padding: 5px 2px;
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.track-history-item + .track-history-item {
+    border-top: 1px solid #333333;
+}
+
 .track-history-chart {
     position: relative;
     height: 125px;
     margin-top: 10px;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: stretch;
+    justify-content: stretch;
     border-bottom: 1px solid var(--border);
     background:
         repeating-linear-gradient(
@@ -827,11 +877,6 @@ textarea::placeholder {
             transparent 29px,
             #333333 30px
         );
-}
-
-.track-history-chart {
-    align-items: stretch;
-    justify-content: stretch;
 }
 
 .track-history-chart svg {
