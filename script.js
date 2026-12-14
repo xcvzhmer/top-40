@@ -1119,10 +1119,12 @@ function openTrackModal(track) {
 
         const history = getSongHistory(track.songId);
 
-    document.getElementById('modalWeeks').textContent =
-        history.length;
-        
-    const peak = getTrackPeak(track.songId);
+document.getElementById('modalWeeks').textContent =
+    history.length;
+
+renderTrackHistory(history);
+
+const peak = getTrackPeak(track.songId);
 
     const modalPeak = document.getElementById('modalPeak');
     const modalPeakWeek = document.getElementById('modalPeakWeek');
@@ -1220,5 +1222,226 @@ modalContent.addEventListener('pointerup', () => {
 modalContent.addEventListener('pointercancel', () => {
     isDraggingModal = false;
 });
+
+// ================================
+// WEEKLY HISTORY GRAPH
+// ================================
+
+// ================================
+// WEEKLY HISTORY GRAPH
+// ================================
+
+function renderTrackHistory(history) {
+    const container = document.getElementById('modalHistory');
+
+    if (!history || history.length === 0) {
+        container.innerHTML =
+            '<span class="track-history-empty">История появится здесь</span>';
+        return;
+    }
+
+    // Все реально опубликованные недели
+    const allWeeks = Object.keys(getAllWeeklyCharts()).sort();
+
+    const firstWeek = history[0].week;
+    const lastWeek = history[history.length - 1].week;
+
+    const chartWeeks = allWeeks.filter(week =>
+        week >= firstWeek && week <= lastWeek
+    );
+
+    const historyMap = new Map(
+        history.map(item => [item.week, item])
+    );
+
+    const width = 320;
+    const height = 125;
+
+    const left = 30;
+    const right = 312;
+    const top = 8;
+    const bottom = 117;
+
+    function getX(index) {
+        if (chartWeeks.length === 1) {
+            return (left + right) / 2;
+        }
+
+        return left +
+            (index / (chartWeeks.length - 1)) * (right - left);
+    }
+
+    function getY(position) {
+        const value = Math.max(1, Math.min(40, position));
+
+        return top + ((value - 1) / 39) * (bottom - top);
+    }
+
+    // Формируем зелёные и красные точки
+    const points = chartWeeks.map((week, index) => {
+        const entry = historyMap.get(week);
+        const date = new Date(`${week}T12:00:00`);
+        const weekInfo = getISOWeekInfo(date);
+
+        if (entry) {
+            return {
+                x: getX(index),
+                y: getY(entry.position),
+                position: entry.position,
+                week: weekInfo.week,
+                date,
+                type: 'active',
+                tooltip:
+                    `WEEK ${String(weekInfo.week).padStart(2, '0')} · ` +
+                    `${formatWeekDate(weekInfo.monday)} — ` +
+                    `${formatWeekDate(weekInfo.sunday)} · #${entry.position}`
+            };
+        }
+
+        return {
+            x: getX(index),
+            y: null,
+            position: null,
+            week: weekInfo.week,
+            date,
+            type: 'missing',
+            tooltip:
+                `WEEK ${String(weekInfo.week).padStart(2, '0')} · Трека не было в чарте`
+        };
+    });
+
+    // Красные точки ставим посередине между
+    // соседними зелёными позициями
+    points.forEach((point, index) => {
+        if (point.type !== 'missing') return;
+
+        let previous = index - 1;
+        let next = index + 1;
+
+        while (previous >= 0 && points[previous].type !== 'active') {
+            previous--;
+        }
+
+        while (next < points.length && points[next].type !== 'active') {
+            next++;
+        }
+
+        if (previous >= 0 && next < points.length) {
+            const average =
+                (points[previous].position + points[next].position) / 2;
+
+            point.position = average;
+            point.y = getY(average);
+        }
+    });
+
+    // Горизонтальная сетка
+    const gridPositions = [1, 10, 20, 30, 40];
+
+    const grid = gridPositions.map(position => {
+        const y = getY(position);
+
+        return `
+            <line
+                x1="${left}"
+                y1="${y}"
+                x2="${right}"
+                y2="${y}"
+                stroke="#333333"
+                stroke-width="1"
+            />
+            <text
+                x="2"
+                y="${y + 3}"
+                fill="#999999"
+                font-size="9"
+            >#${position}</text>
+        `;
+    }).join('');
+
+    // Соединяем только соседние зелёные точки
+    const segments = [];
+    let currentSegment = [];
+
+    points.forEach(point => {
+        if (point.type === 'missing') {
+            if (currentSegment.length > 1) {
+                segments.push(currentSegment);
+            }
+
+            currentSegment = [];
+            return;
+        }
+
+        currentSegment.push(point);
+    });
+
+    if (currentSegment.length > 1) {
+        segments.push(currentSegment);
+    }
+
+    const lines = segments.map(segment => {
+        const path = segment.map((point, index) =>
+            `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`
+        ).join(' ');
+
+        return `
+            <path
+                d="${path}"
+                fill="none"
+                stroke="#8bc34a"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+            />
+        `;
+    }).join('');
+
+    // Зелёные реальные появления
+    const activeDots = points
+        .filter(point => point.type === 'active')
+        .map(point => `
+            <circle
+                cx="${point.x}"
+                cy="${point.y}"
+                r="3"
+                fill="#8bc34a"
+                stroke="#121212"
+                stroke-width="1"
+            >
+                <title>${point.tooltip}</title>
+            </circle>
+        `).join('');
+
+    // Красные пропущенные недели
+    const missingDots = points
+        .filter(point => point.type === 'missing' && point.y !== null)
+        .map(point => `
+            <circle
+                cx="${point.x}"
+                cy="${point.y}"
+                r="3.5"
+                fill="#e05252"
+                stroke="#121212"
+                stroke-width="1"
+            >
+                <title>${point.tooltip}</title>
+            </circle>
+        `).join('');
+
+    container.innerHTML = `
+        <svg
+            viewBox="0 0 ${width} ${height}"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="История позиций трека"
+        >
+            ${grid}
+            ${lines}
+            ${activeDots}
+            ${missingDots}
+        </svg>
+    `;
+}
 
 initializeApp();
