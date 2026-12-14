@@ -1146,22 +1146,37 @@ function renderTrackHistoryList(songId, history) {
             `${formatListDate(weekInfo.monday)} – ${formatListDate(weekInfo.sunday)}`;
 
         let positionLabel = 'XX';
+        let positionClass = 'history-position-missing';
 
         if (entry) {
             const stats = getSongStats(songId, week);
 
             if (stats.change === 'NEW') {
                 positionLabel = 'NEW';
+                positionClass = 'history-position-new';
             } else if (stats.change === 'RE') {
                 positionLabel = `RE #${entry.position}`;
+                positionClass = 'history-position-return';
             } else {
                 positionLabel = `#${entry.position}`;
+
+                if (stats.change > 0) {
+                    positionClass = 'history-position-up';
+                } else if (stats.change < 0) {
+                    positionClass = 'history-position-down';
+                } else {
+                    positionClass = 'history-position-neutral';
+                }
             }
         }
 
         return `
             <div class="track-history-item">
-                ${weekLabel} · ${dateLabel} · ${positionLabel}
+                <span class="history-week">${weekLabel}</span>
+                <span class="history-date">${dateLabel}</span>
+                <span class="history-position ${positionClass}">
+                    ${positionLabel}
+                </span>
             </div>
         `;
     }).join('');

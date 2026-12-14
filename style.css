@@ -662,7 +662,10 @@ textarea::placeholder {
 }
 
 .track-modal-content {
-    --card-label-size: 12px;
+    --card-label-size: 13px;
+--history-week-size: 13px;     /* WEEK 30 */
+--history-date-size: 13px;     /* 21 JUL – 27 JUL */
+--history-position-size: 13px; /* #17 / RE / NEW / XX */
     position: relative;
     width: 100%;
     padding: 20px;
@@ -804,21 +807,29 @@ textarea::placeholder {
 }
 
 .track-card-section-heading {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
     color: var(--text-muted);
     font-size: var(--card-label-size);
     font-weight: 700;
-    letter-spacing: 0.7px;
+    letter-spacing: .7px;
 }
 
-/* GRAPH / WEEKLY LIST TABS */
-.track-history-tabs {
-    display: flex;
-    gap: 12px;
+.track-card-section-heading > :nth-child(2) {
+    text-align: center;
 }
+
+.track-card-section-heading > :nth-child(3) {
+    text-align: right;
+}
+
+/* ==========================
+   HISTORY TABS
+========================== */
 
 .track-history-tab {
+    justify-self: start;
     padding: 0;
     border: none;
     background: transparent;
@@ -827,6 +838,11 @@ textarea::placeholder {
     font-weight: 700;
     letter-spacing: inherit;
     cursor: pointer;
+    white-space: nowrap;
+}
+
+#showHistoryList {
+    justify-self: center;
 }
 
 .track-history-tab:hover {
@@ -837,7 +853,10 @@ textarea::placeholder {
     color: var(--accent);
 }
 
-/* WEEKLY LIST */
+/* ==========================
+   WEEKLY LIST
+========================== */
+
 .track-history-list {
     max-height: 190px;
     margin-top: 10px;
@@ -850,16 +869,55 @@ textarea::placeholder {
 }
 
 .track-history-item {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
     padding: 5px 2px;
-    color: var(--text);
-    font-size: 11px;
-    font-weight: 600;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
 
 .track-history-item + .track-history-item {
     border-top: 1px solid #333333;
+}
+
+.history-week {
+    color: var(--text);
+    font-size: var(--history-week-size);
+    font-weight: 700;
+}
+
+.history-date {
+    color: var(--text);
+    font-size: var(--history-date-size);
+    text-align: center;
+}
+
+.history-position {
+    font-size: var(--history-position-size);
+    font-weight: 700;
+    text-align: right;
+}
+
+.history-position-up {
+    color: #8bc34a;
+}
+
+.history-position-down {
+    color: #e57373;
+}
+
+.history-position-neutral,
+.history-position-missing {
+    color: var(--text-muted);
+}
+
+.history-position-new {
+    color: #64b5f6;
+}
+
+.history-position-return {
+    color: #ba68c8;
 }
 
 .track-history-chart {
